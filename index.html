@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rainancial Tracker | Ultimate Multi-Device Ecosystem</title>
+    
+    <script src="https://s3.tradingview.com/tv.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #06070a;
+            --bg-surface: #0b0d16;
+            --bg-card: #131625;
+            --primary: #c084fc;
+            --primary-glow: rgba(192, 132, 252, 0.2);
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Inter, system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+        }
+
+        /* --- AUTH SECURITY GATE --- */
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #111026 0%, var(--bg-main) 90%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .auth-card {
+            background: var(--bg-surface);
+            padding: 30px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 380px;
+            border: 1px solid rgba(192, 132, 252, 0.12);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+
+        .auth-card h2 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 24px;
+        }
+
+        /* --- MAIN SYSTEM LAYOUT WRAPPER --- */
+        #app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 240px;
+            background-color: var(--bg-surface);
+            border-right: 1px solid #191d30;
+            display: flex;
+            flex-direction: column;
+            padding: 25px 16px;
+            z-index: 10;
+        }
+
+        .brand-logo {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--primary);
+            text-shadow: 0 0 12px var(--primary-glow);
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .nav-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 14px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: var(--bg-card);
+            color: var(--primary);
+            box-shadow: inset 4px 0 0 var(--primary);
+        }
+
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .top-bar {
+            height: 70px;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid #191d30;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            flex-shrink: 0;
+        }
+
+        .user-menu {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            background: var(--bg-card);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid #1e233b;
+        }
+
+        .profile-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #2563eb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 13px;
+            color: #fff;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 45px;
+            right: 0;
+            background: var(--bg-surface);
+            border: 1px solid #1e233b;
+            border-radius: 10px;
+            width: 180px;
+            display: none;
+            flex-direction: column;
+            z-index: 150;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        .dropdown-btn {
+            padding: 12px;
+            font-size: 13px;
+            color: var(--text-main);
+            background: none;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .dropdown-btn:hover { background: var(--bg-card); color: var(--primary); }
+
+        .view-panel {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .view-panel.active { display: block; }
+
+        /* --- DASHBOARD FORMS & GRID ARCHITECTURE --- */
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px; }
+
+        .app-card { background-color: var(--bg-surface); border: 1px solid #191d30; border-radius: 16px; padding: 20px; margin-bottom: 15px; display: flex; flex-direction: column; }
+        .app-card h3 { margin-bottom: 15px; font-size: 15px; color: var(--primary); display: flex; align-items: center; justify-content: space-between; }
+
+        .sub-tabs {
+            display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 1px solid #191d30; overflow-x: auto; white-space: nowrap;
+            /* Scrollbar hiding for mobile beauty */
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        .sub-tabs::-webkit-scrollbar { display: none; }
+        .sub-tab-btn { background: none; border: none; color: var(--text-muted); padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 12px; }
+        .sub-tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+
+        /* Mobile specific font size override to prevent zooming */
+        input, select, textarea {
+            width: 100%; padding: 12px; background: var(--bg-main); border: 1px solid #191d30; border-radius: 8px;
+            color: var(--text-main); font-size: 16px; /* 16px forces Android/iOS not to zoom */
+            margin-bottom: 10px; outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+        .btn-action {
+            background: var(--primary); color: #000; font-weight: 700; border: none; padding: 12px 16px; border-radius: 8px;
+            cursor: pointer; font-size: 14px; width: 100%; text-align: center; transition: opacity 0.2s;
+        }
+        .btn-action:hover { background: #d8b4fe; opacity: 0.9; }
+
+        .evo-bar { background: var(--bg-main); height: 6px; border-radius: 3px; overflow: hidden; margin: 10px 0; }
+        .evo-progress { background: linear-gradient(90deg, var(--primary), #2563eb); height: 100%; width: 0%; transition: width 0.3s ease; }
+
+        /* Tables */
+        .table-container { overflow-x: auto; max-height: 250px; border-radius: 8px; border: 1px solid #191d30; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; min-width: 500px; }
+        table th { padding: 12px 10px; color: var(--primary); border-bottom: 1px solid #191d30; background: var(--bg-surface); position: sticky; top: 0; z-index: 5; }
+        table td { padding: 12px 10px; border-bottom: 1px solid #111422; background: var(--bg-surface); }
+
+        /* Lists */
+        .list-item { display: flex; align-items: center; justify-content: space-between; background: var(--bg-main); padding: 12px; border-radius: 8px; margin-bottom: 6px; font-size: 13px; border: 1px solid #111422; }
+        .list-item.checked { opacity: 0.4; text-decoration: line-through; }
+
+        .stat-badge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-badge-card { background: var(--bg-main); padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #191d30; display:flex; flex-direction:column; justify-content:center; }
+        .stat-badge-card div:first-child { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; line-height: 1.1; }
+        .stat-badge-card div:last-child { font-size: 14px; font-weight: bold; color:var(--text-main); }
+
+        /* ARCADE GAME BOX LAYOUT */
+        .arcade-container { background: var(--bg-main); border-radius: 12px; min-height: 250px; position: relative; overflow: hidden; border: 1px solid #191d30; padding: 15px; }
+        .game-canvas-wrapper { width: 100%; height: 250px; background: #090b12; position: relative; border-radius: 8px; overflow: hidden; display: none; }
+        
+        .butterfly-combat-target { width: 40px; height: 40px; background: radial-gradient(circle, var(--primary) 20%, transparent 80%); border-radius: 50%; position: absolute; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: transform 0.1s linear; }
+        .scalper-chart-line { position: absolute; bottom: 50%; left: 0; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--primary)); }
+        .scalper-candle { position: absolute; width: 14px; background: var(--success); bottom: 50%; left: 80%; transform: translateX(-50%); border-radius: 2px; }
+        .game-basket { position: absolute; bottom: 10px; left: 50%; width: 50px; height: 12px; background: var(--primary); border-radius: 4px; transform: translateX(-50%); transition: left 0.05s ease; }
+        .falling-node { position: absolute; font-size: 18px; width: 20px; height: 20px; text-align: center; line-height: 20px; }
+        .leverage-meter-container { position: relative; width: 100%; height: 20px; background: #1e293b; border-radius: 10px; margin-top: 60px; overflow: hidden; }
+        .leverage-target-zone { position: absolute; left: 35%; width: 30%; height: 100%; background: rgba(16, 185, 129, 0.4); border-left: 2px dashed var(--success); border-right: 2px dashed var(--success); }
+        .leverage-needle { position: absolute; top: -5px; left: 50%; width: 4px; height: 30px; background: var(--danger); transform: translateX(-50%); transition: left 0.1s linear; }
+
+        /* Calendar */
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+        .calendar-day-label { font-size: 10px; color: var(--text-muted); font-weight: bold; }
+        .calendar-cell { aspect-ratio: 1; background: var(--bg-main); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; }
+        .calendar-cell.today { border: 1px solid var(--primary); color: var(--primary); }
+        .calendar-cell.active-logged { background: rgba(192, 132, 252, 0.2); color: var(--primary); }
+
+        /* Modern Profile Settings Stack */
+        .setting-group { margin-bottom: 15px; }
+        .setting-group label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* --- MOBILE MODE OPTIMIZATIONS & MEDIA QUERIES --- */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar {
+                width: 100%; height: 65px; flex-direction: row; position: fixed; bottom: 0; left: 0; right: 0;
+                padding: 0; border-right: none; border-top: 1px solid #191d30; background: var(--bg-surface);
+                justify-content: space-around; align-items: center; box-shadow: 0 -4px 15px rgba(0,0,0,0.6);
+                overflow-x: auto; overflow-y: hidden; z-index: 1000;
+                /* Hide scrollbar */
+                -ms-overflow-style: none; scrollbar-width: none;
+            }
+            .sidebar::-webkit-scrollbar { display: none; }
+            .brand-logo { display: none; }
+            
+            .nav-group { flex-direction: row; width: 100%; justify-content: flex-start; gap: 0; overflow-x: auto; padding: 0 10px; }
+            .nav-item {
+                padding: 6px 12px; font-size: 11px; text-align: center; border-radius: 0; flex-shrink: 0;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+                border-bottom: 3px solid transparent;
+            }
+            .nav-item:hover, .nav-item.active { background: none; box-shadow: none; color: var(--primary); border-bottom: 3px solid var(--primary); }
+            
+            .workspace { height: calc(100vh - 65px); padding-bottom: 0px; }
+            .view-panel { padding: 15px; padding-bottom: 40px; }
+            .top-bar { padding: 0 15px; height: 60px; font-size: 11px; }
+            .grid-2 { grid-template-columns: 1fr; gap: 15px; }
+            .grid-3 { grid-template-columns: 1fr; gap: 15px; }
+            
+            /* Responsive Grid specific for mobile */
+            .stat-badge-grid { grid-template-columns: repeat(2, 1fr); }
+            
+            .stat-badge-card div:last-child { font-size: 12px; }
+            .game-canvas-wrapper { height: 280px; }
+            
+            /* Fix inputs to match finger targets */
+            input, select, textarea { padding: 12px 10px; font-size: 16px; margin-bottom: 8px;}
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-card" id="box-login">
+            <h2>Rainancial System</h2>
+            <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 12px;">Secure Node Verification</p>
+            
+            <div style="margin-bottom: 12px; display: flex; gap: 5px; justify-content: center;">
+                <select id="device-simulator-selector" style="width: auto; margin:0; padding: 6px; font-size:12px; height: 32px;">
+                    <option value="Device_Alpha">💻 Dev Alpha (PC)</option>
+                    <option value="Device_Beta">📱 Dev Beta (Mobile)</option>
+                </select>
+            </div>
+
+            <input type="text" id="login-username" placeholder="Handle (e.g. Ren)">
+            <input type="password" id="login-pass" placeholder="Secret Key">
+            <button class="btn-action" onclick="executeCloudLogin()">Initialize Session</button>
+            <p style="margin-top: 15px; font-size: 12px;">
+                <span style="color: var(--primary); cursor: pointer;" onclick="switchAuthMode('register')">Create Dynamic Identity</span>
+            </p>
+        </div>
+
+        <div class="auth-card" id="box-register" style="display: none;">
+            <h2>Deploy Strategy Node</h2>
+            <p style="color: var(--text-muted); margin-bottom: 18px; font-size: 12px;">Unique handles strictly enforced.</p>
+            <input type="text" id="reg-username" placeholder="Username (Unique ID)">
+            <input type="password" id="reg-password" placeholder="Create Secret Key">
+            <button class="btn-action" onclick="executeCloudRegistration()">Inject Node to Cloud</button>
+            <p style="margin-top: 15px; font-size: 12px; color: var(--text-muted)">
+                Matrix Member? <span style="color: var(--primary); cursor: pointer;" onclick="switchAuthMode('login')">Return to Gate</span>
+            </p>
+        </div>
+    </div>
+
+    <div id="app-container" style="display: none;">
+        <div class="sidebar">
+            <div class="brand-logo">🦋 Rainancial</div>
+            <div class="nav-group">
+                <button class="nav-item active" onclick="navigateTab('dashboard', this)"><span>❖</span> Core</button>
+                <button class="nav-item" onclick="navigateTab('habits', this)"><span>⚙</span> Routine</button>
+                <button class="nav-item" onclick="navigateTab('livecharts', this)"><span>📉</span> Live Charts</button>
+                <button class="nav-item" onclick="navigateTab('forex', this)"><span>🗠</span> Forex Desk</button>
+                <button class="nav-item" onclick="navigateTab('investments', this)"><span>📈</span> Invest</button>
+                <button class="nav-item" onclick="navigateTab('allocations', this)"><span>📊</span> Treasury</button>
+                <button class="nav-item" onclick="navigateTab('profilehub', this)"><span>🦋</span> Profile</button>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="top-bar">
+                <div style="display: flex; gap: 12px; font-size: 12px; font-weight: bold; align-items: center; overflow:hidden;">
+                    <div>🔥 <span id="stat-streak" style="color: var(--warning);">0</span></div>
+                    <div>💎 <span id="stat-exp" style="color: var(--primary);">0/100</span></div>
+                    <div style="font-size: 10px; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 2px 6px; border-radius: 4px; white-space:nowrap;" id="lbl-device-node">Node: Alpha</div>
+                </div>
+                <div class="user-menu" onclick="toggleUserDropdownMenu(event)">
+                    <div class="profile-avatar" id="avatar-char">R</div>
+                    <span id="display-username" style="font-size: 12px; font-weight: 600;">Ren</span>
+                    <div class="dropdown-menu" id="user-dropdown">
+                        <button class="dropdown-btn" style="color: var(--danger);" onclick="executeSystemSignout()">⇄ Exit Node</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboard" class="view-panel active">
+                
+                <div class="app-card stat-badge-grid" id="quick-stats-grid">
+                    <div class="stat-badge-card"><div>Treasury Pool</div><div id="qs-treasury" style="color:var(--success);">$0</div></div>
+                    <div class="stat-badge-card"><div>Active Habits</div><div id="qs-habits" style="color:var(--primary);">0/0</div></div>
+                    <div class="stat-badge-card"><div>FX Win Rate</div><div id="qs-winrate" style="color:var(--warning);">0%</div></div>
+                    <div class="stat-badge-card"><div>Investments</div><div id="qs-invest" style="color:var(--success);">$0</div></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="app-card">
+                        <h3>Evolution Metric <span id="lbl-level" style="font-size: 10px; background: var(--bg-main); padding: 2px 6px; border-radius: 8px;">Lvl 1</span></h3>
+                        <p id="lbl-phase-name" style="font-size: 16px; font-weight: bold; margin-bottom: 2px;">Primary Embryo Pod</p>
+                        <div class="evo-bar"><div class="evo-progress" id="evo-progress-fill"></div></div>
+                        <div id="evo-icon-display" style="font-size: 32px; text-align: center; margin-top: 5px;">🥚</div>
+                    </div>
+                    <div class="app-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                        <div>
+                            <h3>Daily Metamorphic Claim</h3>
+                            <p style="color: var(--text-muted); font-size: 12px;">Sync status validation deployment parameters.</p>
+                        </div>
+                        <button class="btn-action" style="margin-top:10px;" onclick="claimDailyCycleTokens()">Extract Yield (+25 EXP)</button>
+                    </div>
+                </div>
+
+                <div class="app-card">
+                    <h3>Arcade Engine Terminal Hub</h3>
+                    <div class="sub-tabs">
+                        <button class="sub-tab-btn active" id="btn-game-1" onclick="loadSelectedArcadeGame(1)">Butterfly Combat</button>
+                        <button class="sub-tab-btn" id="btn-game-2" onclick="loadSelectedArcadeGame(2)">Candle Scalper</button>
+                        <button class="sub-tab-btn" id="btn-game-3" onclick="loadSelectedArcadeGame(3)">Pattern Blitz</button>
+                        <button class="sub-tab-btn" id="btn-game-4" onclick="loadSelectedArcadeGame(4)">Pip Catcher</button>
+                        <button class="sub-tab-btn" id="btn-game-5" onclick="loadSelectedArcadeGame(5)">Leverage</button>
+                        <button class="sub-tab-btn" id="btn-game-6" onclick="loadSelectedArcadeGame(6)">Matrix Snake</button>
+                    </div>
+                    
+                    <div class="arcade-container">
+                        <div id="game-welcome-screen" style="text-align:center; padding-top:40px;">
+                            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Select sequence execution layout to acquire bonus verification metrics.</p>
+                            <button class="btn-action" style="width:auto;" onclick="startArcadeSequenceExecution()">Initialize Play Sequence</button>
+                        </div>
+
+                        <div id="canvas-game-1" class="game-canvas-wrapper"><div class="butterfly-combat-target" id="target-butterfly" onclick="strikeCombatTargetNode()">⚔️</div><div style="position:absolute; top:8px; left:8px; font-size:11px; color:var(--primary);" id="g1-score">Combos: 0</div></div>
+                        <div id="canvas-game-2" class="game-canvas-wrapper"><div class="scalper-chart-line"></div><div class="scalper-candle" id="target-candle"></div><div style="position:absolute; top:8px; left:8px; font-size:11px; color:var(--success);" id="g2-pips">Pips: 0</div><div style="position:absolute; bottom:10px; width:100%; display:flex; justify-content:center; gap:10px; padding:0 10px;"><button class="btn-action" style="background:var(--success); color:#000; flex:1; padding:6px;" id="btn-scalper-buy" onclick="triggerScalperAction('buy')">MARKET BUY</button><button class="btn-action" style="background:var(--danger); color:#fff; flex:1; padding:6px; display:none;" id="btn-scalper-close" onclick="triggerScalperAction('close')">LIQUIDATE</button></div></div>
+                        <div id="canvas-game-3" class="game-canvas-wrapper" style="padding:15px; display:none; flex-direction:column; justify-content:space-between;"><div style="display:flex; justify-content:between; font-size:11px; color:var(--warning);"><span id="g3-timer">Timer: 10s</span><span id="g3-score" style="margin-left:auto;">Score: 0/5</span></div><div id="g3-question" style="font-size:13px; text-align:center; font-weight:bold; margin:10px 0;">Loading pattern matrix context...</div><div id="g3-answers-box" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div></div>
+                        <div id="canvas-game-4" class="game-canvas-wrapper"><div style="position:absolute; top:8px; left:8px; font-size:11px; color:var(--primary);" id="g4-score">Score: 0</div><div id="g4-items-container"></div><div class="game-basket" id="g4-basket"></div><div style="position:absolute; bottom:10px; width:100%; display:flex; justify-content:center; gap:30px;"><button class="btn-action" style="width:60px; padding:8px;" onclick="moveBasketLeft()">◀</button><button class="btn-action" style="width:60px; padding:8px;" onclick="moveBasketRight()">▶</button></div></div>
+                        <div id="canvas-game-5" class="game-canvas-wrapper" style="padding: 15px;"><div style="font-size:11px; color:var(--warning);" id="g5-status">Stabilization Counter: 0/40</div><div class="leverage-meter-container"><div class="leverage-target-zone"></div><div class="leverage-needle" id="g5-needle"></div></div><div style="margin-top:40px; display:flex; gap:10px; justify-content:center;"><button class="btn-action" style="flex:1; padding:10px;" onclick="counterLeverageNeedle(-8)">Lean Left ◀</button><button class="btn-action" style="flex:1; padding:10px;" onclick="counterLeverageNeedle(8)">Lean Right ▶</button></div></div>
+
+                        <div id="canvas-game-6" class="game-canvas-wrapper" style="display:none; flex-direction: column; align-items: center; justify-content: center; padding: 10px;">
+                            <canvas id="snake-board" width="160" height="160" style="background:#090b12; border:1px solid #191d30; display:block;"></canvas>
+                            <div style="text-align:center; font-size:12px; font-weight:bold; color:var(--primary); margin: 5px 0;" id="g6-score">Score: 0</div>
+                            <div style="display:grid; grid-template-columns: 45px 45px 45px; gap: 5px; justify-content:center;">
+                                 <div style="grid-column: 2;"><button class="btn-action" style="padding:6px; font-size: 16px;" onclick="snakeDir(0, -1)">▲</button></div>
+                                 <div style="grid-column: 1; grid-row: 2;"><button class="btn-action" style="padding:6px; font-size: 16px;" onclick="snakeDir(-1, 0)">◀</button></div>
+                                 <div style="grid-column: 2; grid-row: 2;"><button class="btn-action" style="padding:6px; font-size: 16px;" onclick="snakeDir(0, 1)">▼</button></div>
+                                 <div style="grid-column: 3; grid-row: 2;"><button class="btn-action" style="padding:6px; font-size: 16px;" onclick="snakeDir(1, 0)">▶</button></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div id="habits" class="view-panel">
+                <div class="grid-2">
+                    <div class="app-card">
+                        <h3>Daily Operations</h3>
+                        <div style="display:flex; gap:6px; margin-bottom:10px;">
+                            <input type="text" id="txt-habit-input" placeholder="Define routine deployment profile..." style="margin:0;">
+                            <button class="btn-action" style="width:auto;" onclick="createNewHabitNode()">+</button>
+                        </div>
+                        <div id="box-habits-list"></div>
+                    </div>
+                    <div class="app-card">
+                        <h3>Time-Block Agenda</h3>
+                        <div style="display:flex; gap:4px; margin-bottom:10px;">
+                            <input type="text" id="txt-todo-desc" placeholder="Task details..." style="margin:0;">
+                            <input type="time" id="txt-todo-time" style="margin:0; width:auto;">
+                            <button class="btn-action" style="width:auto;" onclick="createNewTodoNode()">+</button>
+                        </div>
+                        <div id="box-todo-list"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="app-card">
+                        <h3>Live Calendar Matrix Tracking</h3>
+                        <div class="calendar-grid" id="box-calendar-matrix"></div>
+                    </div>
+                    <div class="app-card">
+                        <h3>Execution Narrative Journal</h3>
+                        <textarea id="txt-journal-entry" placeholder="Log critical operational notes..." rows="3"></textarea>
+                        <button class="btn-action" onclick="commitNarrativeJournalString()">Commit Narrative Node</button>
+                        <div id="box-journals-history" style="margin-top:10px; max-height:120px; overflow-y:auto; font-size:12px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="livecharts" class="view-panel">
+                <div class="app-card" style="margin-bottom:0; height: calc(100vh - 120px); display: flex; flex-direction: column;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-shrink: 0; flex-wrap:wrap; gap: 10px;">
+                        <h3 style="margin:0;">High-Fidelity Terminal</h3>
+                        <div style="display:flex; gap:5px; flex: 1; max-width: 300px;">
+                            <select id="live-chart-selector" class="btn-action" style="width:100%; padding: 8px 12px; margin:0;" onchange="instantiateLiveForexStreamWidget(this.value)">
+                                <option value="FX_IDC:XAUUSD">Gold (XAUUSD)</option>
+                                <option value="OANDA:EURUSD">EUR/USD</option>
+                                <option value="OANDA:USDJPY">USD/JPY</option>
+                                <option value="OANDA:GBPUSD">GBP/USD</option>
+                                <option value="BINANCE:BTCUSDT">Bitcoin (BTCUSDT)</option>
+                                <option value="BINANCE:ETHUSDT">Ethereum (ETHUSDT)</option>
+                                <option value="IDX:COMPOSITE">IHSG (Composite)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-container" style="flex: 1; max-height: none; min-height: 200px;" id="tv-mount-anchor"></div>
+                </div>
+            </div>
+
+            <div id="forex" class="view-panel">
+                <div class="sub-tabs">
+                    <button class="sub-tab-btn active" id="fx-tab-terminal" onclick="toggleForexViewSubPane('terminal')">Lot Sizing</button>
+                    <button class="sub-tab-btn" id="fx-tab-journal" onclick="toggleForexViewSubPane('journal')">Ledger</button>
+                    <button class="sub-tab-btn" id="fx-tab-backtest" onclick="toggleForexViewSubPane('backtest')">Backtest</button>
+                </div>
+
+                <div id="pane-fx-terminal" class="fx-pane">
+                    <div class="app-card" style="max-width: 500px; margin: 0 auto;">
+                        <h3>Position Sizing Matrix</h3>
+                        <label style="font-size:11px; color:var(--text-muted);">Risk Capital ($)</label>
+                        <input type="number" id="fx-calc-risk" value="100">
+                        <label style="font-size:11px; color:var(--text-muted);">Stop Loss Dimensions (Pips)</label>
+                        <input type="number" id="fx-calc-sl" value="30">
+                        <label style="font-size:11px; color:var(--text-muted);">Pip Valuation Constant ($ per Lot)</label>
+                        <input type="number" id="fx-calc-pipval" value="10">
+                        <button class="btn-action" onclick="computePositionSizingOutput()">Generate Lot Allocation</button>
+                        <div id="fx-calc-view" style="margin-top:15px; padding: 12px; background:var(--bg-main); border-radius:8px; font-weight:bold; color:var(--success); text-align:center; display:none; border:1px dashed var(--success);"></div>
+                    </div>
+                </div>
+
+                <div id="pane-fx-journal" class="fx-pane" style="display:none;">
+                    <div class="app-card">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:10px; margin-bottom:10px;">
+                            <input type="text" id="f-j-asset" value="XAUUSD">
+                            <select id="f-j-dir"><option value="Buy">BUY</option><option value="Sell">SELL</option></select>
+                            <input type="text" id="f-j-strat" placeholder="Blueprint Setup">
+                            <input type="number" id="f-j-lot" placeholder="Lotsize" step="0.01">
+                            <input type="number" id="f-j-rr" placeholder="R:R Multiplier">
+                            <input type="number" id="f-j-pnl" placeholder="PnL ($)">
+                        </div>
+                        <button class="btn-action" onclick="commitNewTradingJournalRow()">Inject Log Entry</button>
+                        <div class="table-container" style="margin-top:15px;">
+                            <table>
+                                <thead><tr><th>Date</th><th>Symbol</th><th>Dir</th><th>Setup</th><th>Units</th><th>R:R</th><th>Profit/Loss Matrix</th></tr></thead>
+                                <tbody id="tbody-fx-journal"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="pane-fx-backtest" class="fx-pane" style="display:none;">
+                    <div class="app-card">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:10px; margin-bottom:10px;">
+                            <input type="text" id="f-b-asset" value="XAUUSD">
+                            <input type="text" id="f-b-method" placeholder="Method Rules Summary">
+                            <select id="f-b-qual"><option value="A+">Class A+</option><option value="A">Class A</option><option value="B">Class B</option></select>
+                            <input type="number" id="f-b-rr" placeholder="R Target">
+                            <input type="number" id="f-b-pips" placeholder="Net Pips Delta">
+                            <select id="f-b-out"><option value="Win">PROFIT TARGET</option><option value="Loss">STOP OUT</option></select>
+                        </div>
+                        <button class="btn-action" onclick="commitNewBacktestMatrixEntry()">Inject Backtest Row Node</button>
+                        <div class="table-container" style="margin-top:15px;">
+                            <table>
+                                <thead><tr><th>Symbol</th><th>Method Rules</th><th>Qual</th><th>Risk Delta R</th><th>Pips</th><th>Status Matrix</th></tr></thead>
+                                <tbody id="tbody-fx-backtest"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="investments" class="view-panel">
+                <div class="app-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                        <h3>Strategic Portfolio Holdings</h3>
+                        <div style="display:flex; gap:4px; background:var(--bg-main); padding:2px; border-radius:6px;">
+                            <button id="bi-usd" class="btn-action" style="padding:6px 12px; font-size:11px; width:auto;" onclick="shiftPortfolioCurrencyTracking('USD')">USD</button>
+                            <button id="bi-idr" class="btn-action" style="padding:6px 12px; font-size:11px; width:auto; background:transparent; color:var(--text-muted);" onclick="shiftPortfolioCurrencyTracking('IDR')">IDR</button>
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin-bottom:12px;">
+                        <select id="f-i-type"><option value="ETF">ETF</option><option value="Stock">Equity</option><option value="Crypto">Crypto</option></select>
+                        <input type="text" id="f-i-ticker" placeholder="Ticker Symbol">
+                        <input type="number" id="f-i-qty" placeholder="Units Allocation" step="0.001">
+                        <input type="number" id="f-i-avg" placeholder="Avg Cost Basis">
+                        <input type="number" id="f-i-cur" placeholder="Current Spot Price">
+                        <button class="btn-action" style="margin:0;" onclick="commitAssetPortfolioRow()">Deploy Capital</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead><tr><th>Asset Class</th><th>Symbol Ticker</th><th>Units</th><th>Cost Basis</th><th>Market Price</th><th>Yield Delta (ROI)</th></tr></thead>
+                            <tbody id="tbody-investments"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="allocations" class="view-panel">
+                <div class="grid-2">
+                    <div class="app-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h3>Treasury Infrastructure</h3>
+                            <div style="display:flex; gap:4px; background:var(--bg-main); padding:2px; border-radius:6px;">
+                                <button id="ba-usd" class="btn-action" style="padding:6px 12px; font-size:11px; width:auto;" onclick="shiftTreasuryCurrencyTracking('USD')">USD</button>
+                                <button id="ba-idr" class="btn-action" style="padding:6px 12px; font-size:11px; width:auto; background:transparent; color:var(--text-muted);" onclick="shiftTreasuryCurrencyTracking('IDR')">IDR</button>
+                            </div>
+                        </div>
+                        <div class="setting-group">
+                            <label>Apportionment Core Pool Revenue Capital</label>
+                            <input type="number" id="num-all-income" value="5000" oninput="executeTreasuryDynamicRecomputation()">
+                        </div>
+                        
+                        <div style="border-top:1px solid #191d30; padding-top:10px;">
+                            <div style="display:flex; gap:6px;">
+                                <input type="text" id="txt-all-name" placeholder="Bucket Name" style="margin:0;">
+                                <input type="number" id="num-all-pct" placeholder="%" style="margin:0; width:80px;">
+                                <button class="btn-action" style="width:auto;" onclick="insertCustomTreasuryBucketNode()">+</button>
+                            </div>
+                        </div>
+                        <div id="lbl-allocation-integrity-status" style="margin-top:12px; font-size:11px; font-weight:bold;"></div>
+                        <div id="box-dynamic-allocation-controls" style="margin-top:10px; max-height:160px; overflow-y:auto;"></div>
+                    </div>
+
+                    <div class="app-card">
+                        <h3>Deductive Expenditure Ledger</h3>
+                        <div style="display:flex; gap:6px; margin-bottom:15px;">
+                            <input type="text" id="txt-exp-desc" placeholder="Operational cost details..." style="margin:0;">
+                            <input type="number" id="num-exp-cost" placeholder="Cost" style="margin:0; width:100px;">
+                            <button class="btn-action" style="width:auto;" onclick="commitMicroExpenditureEntryNode()">+</button>
+                        </div>
+                        <div id="box-expenditure-list" style="max-height:120px; overflow-y:auto; margin-bottom:15px;"></div>
+                        <div id="box-treasury-math-readout" style="padding:15px; background:var(--bg-main); border-radius:8px; font-size:13px; line-height:1.4;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="profilehub" class="view-panel">
+                <div class="grid-3">
+                    <div class="app-card">
+                        <h3>🦋 Dynamic Brand Profile Settings</h3>
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <div class="profile-avatar" id="hub-avatar-large" style="width: 70px; height: 70px; font-size: 28px; margin: 0 auto 10px; background: linear-gradient(135deg, var(--primary), #4f46e5); box-shadow: 0 4px 15px rgba(0,0,0,0.5);">R</div>
+                            <h4 id="lbl-profile-fullname" style="font-size: 18px; color: var(--primary);">Ren</h4>
+                            <p id="lbl-profile-brand" style="font-size: 13px; color: var(--text-muted);">@Rainancial_Creator</p>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>Public Username Handle</label>
+                            <input type="text" id="edit-profile-username" placeholder="Username Handle">
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>Brand Entity Name Identity</label>
+                            <input type="text" id="edit-profile-brandname" placeholder="Brand Name Theme">
+                        </div>
+
+                        <div class="setting-group">
+                            <label>Creator Strategy Bio Mission</label>
+                            <textarea id="edit-profile-bio" placeholder="Define your brand deployment blueprints..." rows="3"></textarea>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <label>Custom Profile Avatar (Image)</label>
+                            <input type="file" id="edit-profile-photo" accept="image/*" style="padding:10px; margin-bottom: 15px; cursor:pointer; font-size: 12px;" onchange="processProfileAvatarUpload(event)">
+                        </div>
+                        
+                        <button class="btn-action" onclick="saveCustomUserProfileHubData()">Update Brand Matrix Settings</button>
+                    </div>
+
+                    <div class="app-card">
+                        <h3>📡 Strategic Connections</h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;">Discover and bridge nodes inside the local ecosystem.</p>
+                        
+                        <div style="display: flex; gap: 8px; margin-bottom: 20px;">
+                            <input type="text" id="txt-network-search" placeholder="Search handle..." style="margin:0;">
+                            <button class="btn-action" style="width: auto;" onclick="executeNetworkNodeSearch()">Bridge</button>
+                        </div>
+
+                        <h4 style="font-size:13px; color:var(--primary); margin-bottom:10px; border-bottom: 1px solid #191d30; padding-bottom: 5px;">Established Connections</h4>
+                        <div id="box-network-friends-list" style="max-height: 250px; overflow-y: auto;"></div>
+                    </div>
+
+                    <div class="app-card">
+                        <h3>🏆 Ecosystem Leaderboard</h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;">Rankings based on Level and Task EXP among your bridged nodes.</p>
+                        <div id="box-network-leaderboard" style="max-height: 350px; overflow-y: auto;"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // PLATFORM STRUCT MULTI-DEVICE SIMULATION LAYER ENGINE
+        // =========================================================================
+        let activeUserNamespace = "SandboxUser";
+        let currentSimulatedDeviceNode = "Device_Alpha";
+
+        // Core Fallback Struct State Model
+        let localState = {
+            username: "Ren",
+            brandName: "Rainancial",
+            bio: "Professional hotelier, forex trader, and financial content creator.",
+            avatarBase64: null,
+            streak: 0, exp: 0, level: 1, lastClaim: "",
+            habits: [], todos: [], journals: [], trades: [], backtests: [], investments: [], expenses: [],
+            allocations: [
+                { name: "Strategic Investment Target", pct: 50 },
+                { name: "Lycia Business Capital Pool", pct: 30 },
+                { name: "Emergency Security Matrix", pct: 20 }
+            ],
+            invCurrency: 'USD', allCurrency: 'USD', incomeBase: 5000,
+            followingNodes: ["LyciaFashion", "ForexAlpha_King"] // Pre-populated connections
+        };
+
+        // --- HARDCODED SEED ACCOUNTS FOR SOCIAL SEARCH INTERACTION ---
+        const systemSeedNetworkDatabase = {
+            "lyciafashion": { username: "LyciaFashion", brandName: "Lycia Enterprise", bio: "Butterfly-themed brand identity for women's fashion retail.", level: 12, exp: 40 },
+            "forexalpha_king": { username: "ForexAlpha_King", brandName: "Alpha Capital FX", bio: "Mastering XAUUSD market context dynamics and structural setups.", level: 25, exp: 90 },
+            "capcutmaster": { username: "CapCutMaster", brandName: "CineFlow Media", bio: "High performance automated subtitle parameters and viral content loops.", level: 8, exp: 15 }
+        };
+
+        // Simulated Database Framework
+        function readCentralSimulatedNetworkDB() {
+            let db = JSON.parse(localStorage.getItem('rn_central_cloud_network')) || {};
+            // Inject structural seed accounts if missing
+            for (let attr in systemSeedNetworkDatabase) {
+                if (!db[attr]) {
+                    db[attr] = {
+                        accountKey: attr,
+                        password: "seedpassword123",
+                        username: systemSeedNetworkDatabase[attr].username,
+                        profileData: {
+                            username: systemSeedNetworkDatabase[attr].username,
+                            brandName: systemSeedNetworkDatabase[attr].brandName,
+                            bio: systemSeedNetworkDatabase[attr].bio,
+                            level: systemSeedNetworkDatabase[attr].level,
+                            exp: systemSeedNetworkDatabase[attr].exp,
+                            streak: 5, habits: [], todos: [], journals: [], trades: [], backtests: [], investments: [], expenses: [], allocations: []
+                        }
+                    };
+                }
+            }
+            return db;
+        }
+
+        function writeCentralSimulatedNetworkDB(db) {
+            localStorage.setItem('rn_central_cloud_network', JSON.stringify(db));
+        }
+
+        window.onload = function() {
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'rn_central_cloud_network') {
+                    console.log("Cross-device cloud event frame detected. Syncing active states.");
+                    synchronizeActiveRuntimeProfile();
+                }
+            });
+
+            const activeSession = localStorage.getItem('rn_sandbox_active_session');
+            const cachedDevice = localStorage.getItem('rn_sandbox_device_node');
+            if (cachedDevice) currentSimulatedDeviceNode = cachedDevice;
+            document.getElementById('device-simulator-selector').value = currentSimulatedDeviceNode;
+
+            if (activeSession) {
+                activeUserNamespace = activeSession;
+                synchronizeActiveRuntimeProfile();
+                launchPlatformWorkspaceDisplay();
+            } else { displayGatePanel(); }
+
+            instantiateLiveForexStreamWidget(document.getElementById('live-chart-selector').value);
+        };
+
+        function synchronizeActiveRuntimeProfile() {
+            let networkDb = readCentralSimulatedNetworkDB();
+            if (networkDb[activeUserNamespace.toLowerCase()]) {
+                let nodeAccount = networkDb[activeUserNamespace.toLowerCase()];
+                localState = nodeAccount.profileData || localState;
+                sanitizeVersionControlArrays();
+                
+                // Update UI readouts
+                document.getElementById('display-username').innerText = localState.username || "Ren";
+                document.getElementById('lbl-device-node').innerText = `Node: ${currentSimulatedDeviceNode.replace('_',' ')}`;
+                
+                // Sync fields in editable profile hub
+                document.getElementById('edit-profile-username').value = localState.username || "";
+                document.getElementById('edit-profile-brandname').value = localState.brandName || "";
+                document.getElementById('edit-profile-bio').value = localState.bio || "";
+                
+                updateAvatarDisplays();
+                refreshCoreAnalyticsDashboardView();
+                refreshQuickStatsWidget();
+                renderHabitInterfaceRows();
+                renderTodoInterfaceRows();
+                renderLiveCalendarMatrixData();
+                renderNarrativeJournalHistoryLogs();
+                renderForexDeskJournalLogs();
+                renderForexDeskBacktestLogs();
+                renderInvestmentPortfolioSummary();
+                executeTreasuryDynamicRecomputation();
+                renderDeductiveExpenditureLogs();
+                renderNetworkFollowersInterface();
+                renderLeaderboardInterface();
+            } else {
+                // Failsafe if session is cached but localstorage was wiped
+                executeSystemSignout();
+            }
+        }
+
+        function uploadStateToStorageTarget() {
+            let networkDb = readCentralSimulatedNetworkDB();
+            let accountKey = activeUserNamespace.toLowerCase();
+            if (networkDb[accountKey]) {
+                networkDb[accountKey].profileData = localState;
+                writeCentralSimulatedNetworkDB(networkDb);
+            }
+        }
+
+        function displayGatePanel() {
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('app-container').style.display = 'none';
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-pass').value = '';
+        }
+
+        function switchAuthMode(mode) {
+            document.getElementById('box-login').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('box-register').style.display = mode === 'register' ? 'block' : 'none';
+        }
+
+        // --- AUTHENTICATION FLOW PIPELINES ---
+        function sanitizeHandle(str) {
+            return str.replace(/\s+/g, '').trim(); // Remove all spaces
+        }
+
+        function executeCloudRegistration() {
+            let user = document.getElementById('reg-username').value;
+            const pass = document.getElementById('reg-password').value;
+
+            user = sanitizeHandle(user);
+
+            if (!pass || !user) return alert("Validation Exception: Missing registration inputs or handle invalid.");
+
+            let networkDb = readCentralSimulatedNetworkDB();
+            let accountKey = user.toLowerCase();
+
+            // UNIQUE USERNAME ENFORCEMENT RULE
+            if (networkDb[accountKey] || Object.values(networkDb).some(node => node.username.toLowerCase() === accountKey)) {
+                return alert(`System Mismatch: The username target handle "${user}" is already allocated by another dynamic network node. You must create a different one.`);
+            }
+
+            // Initialize clean default profile layout for the newly registered node account
+            let dynamicNewProfile = Object.assign({}, localState);
+            dynamicNewProfile.username = user;
+            dynamicNewProfile.brandName = `${user} Dynamic Asset`;
+            dynamicNewProfile.avatarBase64 = null;
+            dynamicNewProfile.exp = 0; dynamicNewProfile.level = 1; dynamicNewProfile.streak = 0;
+            dynamicNewProfile.habits = []; dynamicNewProfile.todos = []; dynamicNewProfile.journals = []; dynamicNewProfile.trades = []; dynamicNewProfile.backtests = []; dynamicNewProfile.investments = []; dynamicNewProfile.expenses = [];
+            
+            networkDb[accountKey] = {
+                accountKey: accountKey,
+                password: pass,
+                username: user,
+                profileData: dynamicNewProfile
+            };
+            writeCentralSimulatedNetworkDB(networkDb);
+            alert("Strategic Identity Registered Successfully inside Cloud Network Matrix.");
+            switchAuthMode('login');
+        }
+
+        function executeCloudLogin() {
+            let user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-pass').value;
+            currentSimulatedDeviceNode = document.getElementById('device-simulator-selector').value;
+
+            user = sanitizeHandle(user);
+
+            if (!user || !pass) return alert("Provide credentials parameters.");
+
+            let networkDb = readCentralSimulatedNetworkDB();
+            let accountKey = user.toLowerCase();
+            
+            if (networkDb[accountKey] && networkDb[accountKey].password === pass) {
+                activeUserNamespace = accountKey;
+                localStorage.setItem('rn_sandbox_active_session', accountKey);
+                localStorage.setItem('rn_sandbox_device_node', currentSimulatedDeviceNode);
+                
+                // Visual delay for coolness
+                document.getElementById('login-username').value = "Authenticating Node...";
+                setTimeout(() => {
+                    synchronizeActiveRuntimeProfile();
+                    launchPlatformWorkspaceDisplay();
+                }, 500);
+            } else {
+                alert("Local Signature Authorization Mismatch: Access parameters unauthorized or account not found.");
+            }
+        }
+
+        function executeSystemSignout() {
+            localStorage.removeItem('rn_sandbox_active_session');
+            displayGatePanel();
+        }
+
+        function sanitizeVersionControlArrays() {
+            if (!localState.backtests) localState.backtests = [];
+            if (!localState.allocations) localState.allocations = [{ name: "Strategic Investment Target", pct: 100 }];
+            if (!localState.expenses) localState.expenses = [];
+            if (!localState.followingNodes) localState.followingNodes = ["LyciaFashion", "ForexAlpha_King"];
+            if (!localState.username) localState.username = "Ren";
+            if (!localState.brandName) localState.brandName = "Rainancial";
+            if (!localState.bio) localState.bio = "Professional hotelier, forex trader, and financial content creator.";
+            if (typeof localState.incomeBase === 'undefined') localState.incomeBase = 5000;
+        }
+
+        function launchPlatformWorkspaceDisplay() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+            synchronizeActiveRuntimeProfile();
+        }
+
+        // --- DEEP DASHBOARD METRICS ---
+        function refreshQuickStatsWidget() {
+            let sym = localState.allCurrency === 'USD' ? '$' : 'Rp ';
+            let symInv = localState.invCurrency === 'USD' ? '$' : 'Rp ';
+
+            // Treasury Liquid Value (Income base)
+            document.getElementById('qs-treasury').innerText = `${sym}${parseFloat(localState.incomeBase).toLocaleString()}`;
+
+            // Habits Tracked ratio
+            let totalHabits = localState.habits.length;
+            let doneHabits = localState.habits.filter(h => h.done).length;
+            document.getElementById('qs-habits').innerText = `${doneHabits}/${totalHabits}`;
+
+            // Forex Win Ratio
+            let totalTrades = localState.trades.length;
+            let winningTrades = localState.trades.filter(t => t.pnl > 0).length;
+            document.getElementById('qs-winrate').innerText = totalTrades ? `${Math.round((winningTrades/totalTrades)*100)}%` : '0%';
+
+            // Investments Total Net Value
+            let currentValuationSum = localState.investments.reduce((acc, curr) => acc + ((curr.qty||0) * (curr.cur||0)), 0);
+            document.getElementById('qs-invest').innerText = `${symInv}${currentValuationSum.toLocaleString()}`;
+        }
+
+        function rewardPlatformExperiencePoints(amt) {
+            localState.exp = (localState.exp || 0) + amt;
+            if (localState.exp >= 100) {
+                localState.exp -= 100;
+                localState.level = (localState.level || 1) + 1;
+                alert("⭐ CORE UPGRADE CYCLE METAMORPHOSIS EVENT SECURED.");
+            }
+            uploadStateToStorageTarget();
+            refreshCoreAnalyticsDashboardView();
+            renderLeaderboardInterface(); 
+        }
+
+        function refreshCoreAnalyticsDashboardView() {
+            document.getElementById('stat-streak').innerText = localState.streak || 0;
+            document.getElementById('stat-exp').innerText = `${localState.exp || 0}/100`;
+            document.getElementById('lbl-level').innerText = `Lvl ${localState.level || 1}`;
+
+            const metamorphicStages = ["Primary Embryo Pod", "Zygote Orchid Core", "Larval Instinct Chrysalis", "Metamorphic Filament Node", "Sovereign Spun Cocoon", "Awakening Wing Emergence", "Neon Instar Shell Membrane", "Monarch Breakout Vessel", "Cybernetic Grid Scale Wing", "Legendary Rainancial Sovereign Butterfly"];
+            let pointer = Math.min(Math.floor((localState.level - 1) / 2), metamorphicStages.length - 1);
+            document.getElementById('lbl-phase-name').innerText = metamorphicStages[pointer];
+            document.getElementById('evo-progress-fill').style.width = `${localState.exp}%`;
+            
+            const dynamicIcons = ["🥚", "🐛", "🍿", "🧬", "🕸️", "✨", "💎", "🦋", "⚡", "👑"];
+            document.getElementById('evo-icon-display').innerText = dynamicIcons[pointer] || "🦋";
+        }
+
+        function claimDailyCycleTokens() {
+            const today = new Date().toDateString();
+            if (localState.lastClaim === today) return alert("System state locked: Resources already yielded inside current day period.");
+            localState.streak = (localState.streak || 0) + 1;
+            localState.lastClaim = today;
+            rewardPlatformExperiencePoints(25);
+            renderLiveCalendarMatrixData();
+        }
+
+        function navigateTab(panelId, targetBtn) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            if (targetBtn) targetBtn.classList.add('active');
+        }
+
+        function toggleUserDropdownMenu(e) {
+            e.stopPropagation();
+            const drop = document.getElementById('user-dropdown');
+            drop.style.display = drop.style.display === 'flex' ? 'none' : 'flex';
+        }
+        window.onclick = function() { document.getElementById('user-dropdown').style.display = 'none'; };
+
+
+        // =========================================================================
+        // ARCADE HUB TERMINAL OPERATIONS ENGINE
+        // =========================================================================
+        let currentArcadeGameSelectedId = 1;
+        let gameCycleActiveIntervalRef = null;
+        let arcadeGameScoreAccumulator = 0;
+
+        function loadSelectedArcadeGame(gameIndexId) {
+            currentArcadeGameSelectedId = gameIndexId;
+            document.querySelectorAll('#dashboard .sub-tab-btn').forEach((b, idx) => {
+                b.classList.toggle('active', idx === (gameIndexId - 1));
+            });
+            clearInterval(gameCycleActiveIntervalRef);
+            if(snakeInterval) clearInterval(snakeInterval);
+            document.querySelectorAll('.game-canvas-wrapper').forEach(c => c.style.display = 'none');
+            document.getElementById('game-welcome-screen').style.display = 'block';
+        }
+
+        function startArcadeSequenceExecution() {
+            document.getElementById('game-welcome-screen').style.display = 'none';
+            arcadeGameScoreAccumulator = 0;
+            
+            if (currentArcadeGameSelectedId === 1) {
+                document.getElementById('canvas-game-1').style.display = 'block';
+                document.getElementById('g1-score').innerText = "Combos: 0";
+                initializeArcadeGameOnePhysicsLoop();
+            } else if (currentArcadeGameSelectedId === 2) {
+                document.getElementById('canvas-game-2').style.display = 'block';
+                document.getElementById('g2-pips').innerText = "Pips: 0";
+                document.getElementById('btn-scalper-buy').style.display = 'block';
+                document.getElementById('btn-scalper-close').style.display = 'none';
+                initializeArcadeGameTwoPhysicsLoop();
+            } else if (currentArcadeGameSelectedId === 3) {
+                document.getElementById('canvas-game-3').style.display = 'flex';
+                initializeArcadeGameThreePhysicsLoop();
+            } else if (currentArcadeGameSelectedId === 4) {
+                document.getElementById('canvas-game-4').style.display = 'block';
+                document.getElementById('g4-score').innerText = "Pips Caught: 0";
+                initializeArcadeGameFourPhysicsLoop();
+            } else if (currentArcadeGameSelectedId === 5) {
+                document.getElementById('canvas-game-5').style.display = 'block';
+                initializeArcadeGameFivePhysicsLoop();
+            } else if (currentArcadeGameSelectedId === 6) {
+                document.getElementById('canvas-game-6').style.display = 'flex';
+                initializeArcadeGameSixPhysicsLoop();
+            }
+        }
+
+        // --- GAMES 1-5 KEPT COMPRESSED TO SAVE SPACE ---
+        function initializeArcadeGameOnePhysicsLoop() { const target = document.getElementById('target-butterfly'); let canvas = document.getElementById('canvas-game-1'); gameCycleActiveIntervalRef = setInterval(() => { let maxTop = canvas.clientHeight - 45; let maxLeft = canvas.clientWidth - 45; target.style.top = `${Math.floor(Math.random() * maxTop)}px`; target.style.left = `${Math.floor(Math.random() * maxLeft)}px`; }, 900); }
+        function strikeCombatTargetNode() { arcadeGameScoreAccumulator++; document.getElementById('g1-score').innerText = `Combos: ${arcadeGameScoreAccumulator}`; rewardPlatformExperiencePoints(2); if (arcadeGameScoreAccumulator >= 10) { clearInterval(gameCycleActiveIntervalRef); alert("🏆 COMBAT GRID CLEAR: +20 EXP Bonus Matrix Tokens Dispatched."); rewardPlatformExperiencePoints(20); loadSelectedArcadeGame(1); } }
+        
+        let internalScalperPositionTrack = 50, isPlayerHoldingScalperPosition = false, entryScalperBasisLevel = 50;
+        function initializeArcadeGameTwoPhysicsLoop() { const candle = document.getElementById('target-candle'); internalScalperPositionTrack = 50; isPlayerHoldingScalperPosition = false; gameCycleActiveIntervalRef = setInterval(() => { let trendDirectionVector = Math.random() > 0.45 ? 6 : -7; internalScalperPositionTrack += trendDirectionVector; if(internalScalperPositionTrack > 90) internalScalperPositionTrack = 90; if(internalScalperPositionTrack < 10) internalScalperPositionTrack = 10; candle.style.bottom = `${internalScalperPositionTrack}%`; if (isPlayerHoldingScalperPosition) { let currentPipsYield = Math.floor((internalScalperPositionTrack - entryScalperBasisLevel) * 2); document.getElementById('g2-pips').innerText = `Pips: ${currentPipsYield >= 0 ? '+' : ''}${currentPipsYield}`; candle.style.height = `${Math.max(10, Math.abs(internalScalperPositionTrack - entryScalperBasisLevel) * 2.5)}px`; candle.style.background = currentPipsYield >= 0 ? 'var(--success)' : 'var(--danger)'; if (currentPipsYield <= -30) { clearInterval(gameCycleActiveIntervalRef); alert("❌ STOP LOSS LIQUIDATION: Position wiped out."); loadSelectedArcadeGame(2); } } else { candle.style.height = '15px'; candle.style.background = 'var(--primary)'; } }, 150); }
+        function triggerScalperAction(type) { if (type === 'buy') { isPlayerHoldingScalperPosition = true; entryScalperBasisLevel = internalScalperPositionTrack; document.getElementById('btn-scalper-buy').style.display = 'none'; document.getElementById('btn-scalper-close').style.display = 'block'; } else { isPlayerHoldingScalperPosition = false; let outcomePips = Math.floor((internalScalperPositionTrack - entryScalperBasisLevel) * 2); clearInterval(gameCycleActiveIntervalRef); if (outcomePips > 0) { alert(`💰 TAKE PROFIT EXECUTION: Captured +${outcomePips} Pips! Dispatched Matrix EXP tokens.`); rewardPlatformExperiencePoints(Math.min(30, outcomePips)); } else { alert(`📉 UNWIND RECONCILIATION: Realized loss sequence of ${outcomePips} Pips.`); } loadSelectedArcadeGame(2); } }
+
+        const triviaDatasetArray = [ { q: "What does a Long Shooting Star candle indicate?", a: ["Bearish Reversal", "Bullish Continuation", "Market Consolidation"], c: 0 }, { q: "Optimal core rule for standard portfolio drawdown prevention?", a: ["Using Stop Losses", "Overleveraging XAUUSD", "Averaging down indefinitely"], c: 0 }, { q: "What pattern consists of a small candle contained inside a prior large candle?", a: ["Harami Matrix", "Engulfing Node", "Morning Star Pivot"], c: 0 } ];
+        let dynamicTriviaIndexCounter = 0, activeTriviaTimerCount = 10;
+        function initializeArcadeGameThreePhysicsLoop() { dynamicTriviaIndexCounter = 0; arcadeGameScoreAccumulator = 0; displayNextTriviaQuestionNode(); }
+        function displayNextTriviaQuestionNode() { clearInterval(gameCycleActiveIntervalRef); if (dynamicTriviaIndexCounter >= triviaDatasetArray.length) { alert(`✨ BLITZ ARCHITECTURE COMPLETE: Scored ${arcadeGameScoreAccumulator}/${triviaDatasetArray.length}. Exp tokens updated.`); rewardPlatformExperiencePoints(arcadeGameScoreAccumulator * 15); loadSelectedArcadeGame(3); return; } activeTriviaTimerCount = 10; document.getElementById('g3-timer').innerText = `Timer: ${activeTriviaTimerCount}s`; document.getElementById('g3-score').innerText = `Score: ${arcadeGameScoreAccumulator}/${triviaDatasetArray.length}`; let data = triviaDatasetArray[dynamicTriviaIndexCounter]; document.getElementById('g3-question').innerText = data.q; const container = document.getElementById('g3-answers-box'); container.innerHTML = ''; data.a.forEach((ans, idx) => { let btn = document.createElement('button'); btn.className = 'btn-action'; btn.style.padding = '6px'; btn.style.fontSize = '12px'; btn.innerText = ans; btn.onclick = () => validateTriviaUserAnswer(idx); container.appendChild(btn); }); gameCycleActiveIntervalRef = setInterval(() => { activeTriviaTimerCount--; document.getElementById('g3-timer').innerText = `Timer: ${activeTriviaTimerCount}s`; if (activeTriviaTimerCount <= 0) { dynamicTriviaIndexCounter++; displayNextTriviaQuestionNode(); } }, 1000); }
+        function validateTriviaUserAnswer(selectedIndex) { if(selectedIndex === triviaDatasetArray[dynamicTriviaIndexCounter].c) arcadeGameScoreAccumulator++; dynamicTriviaIndexCounter++; displayNextTriviaQuestionNode(); }
+
+        let internalBasketLeftPct = 50, activeFallingItemsArray = [];
+        function initializeArcadeGameFourPhysicsLoop() { internalBasketLeftPct = 50; document.getElementById('g4-basket').style.left = `${internalBasketLeftPct}%`; document.getElementById('g4-items-container').innerHTML = ''; activeFallingItemsArray = []; gameCycleActiveIntervalRef = setInterval(() => { if (Math.random() > 0.75) { let isGoodPip = Math.random() > 0.3; let el = document.createElement('div'); el.className = 'falling-node'; el.innerText = isGoodPip ? "💎" : "💥"; el.style.top = "0px"; let leftVal = Math.floor(Math.random() * 90) + 5; el.style.left = `${leftVal}%`; document.getElementById('g4-items-container').appendChild(el); activeFallingItemsArray.push({ element: el, top: 0, left: leftVal, good: isGoodPip }); } activeFallingItemsArray.forEach((item, index) => { item.top += 8; item.element.style.top = `${item.top}px`; if (item.top >= 180 && item.top <= 200) { let distance = Math.abs(item.left - internalBasketLeftPct); if (distance <= 10) { item.element.remove(); activeFallingItemsArray.splice(index, 1); if (item.good) { arcadeGameScoreAccumulator++; document.getElementById('g4-score').innerText = `Pips Caught: ${arcadeGameScoreAccumulator}`; rewardPlatformExperiencePoints(3); } else { clearInterval(gameCycleActiveIntervalRef); alert("❌ MARGIN CALL SQUARE COLLISION: Pipeline sequence liquidated."); loadSelectedArcadeGame(4); } } } if (item.top > 230) { item.element.remove(); activeFallingItemsArray.splice(index, 1); } }); if (arcadeGameScoreAccumulator >= 15) { clearInterval(gameCycleActiveIntervalRef); alert("🏆 ALPHA PIP CATCH IMMERSION CLEAR: +30 EXP Issued."); rewardPlatformExperiencePoints(30); loadSelectedArcadeGame(4); } }, 100); }
+        function moveBasketLeft() { internalBasketLeftPct = Math.max(10, internalBasketLeftPct - 15); document.getElementById('g4-basket').style.left = `${internalBasketLeftPct}%`; }
+        function moveBasketRight() { internalBasketLeftPct = Math.min(90, internalBasketLeftPct + 15); document.getElementById('g4-basket').style.left = `${internalBasketLeftPct}%`; }
+
+        let internalLeverageNeedlePosition = 50;
+        function initializeArcadeGameFivePhysicsLoop() { internalLeverageNeedlePosition = 50; document.getElementById('g5-needle').style.left = `${internalLeverageNeedlePosition}%`; arcadeGameScoreAccumulator = 0; gameCycleActiveIntervalRef = setInterval(() => { let driftForce = Math.random() > 0.5 ? 4 : -4; internalLeverageNeedlePosition += driftForce; if(internalLeverageNeedlePosition < 0) internalLeverageNeedlePosition = 0; if(internalLeverageNeedlePosition > 100) internalLeverageNeedlePosition = 100; document.getElementById('g5-needle').style.left = `${internalLeverageNeedlePosition}%`; if (internalLeverageNeedlePosition >= 35 && internalLeverageNeedlePosition <= 65) { arcadeGameScoreAccumulator++; document.getElementById('g5-status').innerText = `Stabilization Counter: ${arcadeGameScoreAccumulator}/40`; document.getElementById('g5-status').style.color = "var(--success)"; } else { document.getElementById('g5-status').style.color = "var(--danger)"; } if (internalLeverageNeedlePosition <= 5 || internalLeverageNeedlePosition >= 95) { clearInterval(gameCycleActiveIntervalRef); alert("❌ ACCOUNT SPIKE UNWIND: Leverage model destabilized."); loadSelectedArcadeGame(5); } if (arcadeGameScoreAccumulator >= 40) { clearInterval(gameCycleActiveIntervalRef); alert("🏆 RISK COMPLIANCE MATRIX ACQUIRED: Balanced portfolio secured! +35 EXP."); rewardPlatformExperiencePoints(35); loadSelectedArcadeGame(5); } }, 150); }
+        function counterLeverageNeedle(adjustmentAmt) { internalLeverageNeedlePosition += adjustmentAmt; if(internalLeverageNeedlePosition < 0) internalLeverageNeedlePosition = 0; if(internalLeverageNeedlePosition > 100) internalLeverageNeedlePosition = 100; document.getElementById('g5-needle').style.left = `${internalLeverageNeedlePosition}%`; }
+
+        // --- NEW GAME 6: CLASSIC MATRIX SNAKE (MOBILE SCALED) ---
+        let snake = [];
+        let food = {};
+        let snakeDx = 0, snakeDy = 0;
+        let snakeInterval;
+        let gridSize = 8; // 160px canvas / 8 = 20 grid spaces
+        let tileCount = 20;
+
+        function initializeArcadeGameSixPhysicsLoop() {
+            snake = [{x: 10, y: 10}];
+            food = {x: Math.floor(Math.random()*tileCount), y: Math.floor(Math.random()*tileCount)};
+            snakeDx = 1; snakeDy = 0; arcadeGameScoreAccumulator = 0;
+            document.getElementById('g6-score').innerText = `Score: ${arcadeGameScoreAccumulator}`;
+            let canvas = document.getElementById('snake-board');
+            let ctx = canvas.getContext('2d');
+            
+            snakeInterval = setInterval(() => {
+                let head = {x: snake[0].x + snakeDx, y: snake[0].y + snakeDy};
+                
+                // Wall Collision or Self Collision Check
+                if(head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount || snake.some(s => s.x === head.x && s.y === head.y)) {
+                    clearInterval(snakeInterval);
+                    alert("💥 MATRIX SNAKE COLLISION: Game Over! Score: " + arcadeGameScoreAccumulator);
+                    rewardPlatformExperiencePoints(arcadeGameScoreAccumulator * 2);
+                    loadSelectedArcadeGame(6);
+                    return;
+                }
+                
+                snake.unshift(head);
+                // Food Check
+                if(head.x === food.x && head.y === food.y) {
+                    arcadeGameScoreAccumulator++;
+                    document.getElementById('g6-score').innerText = `Score: ${arcadeGameScoreAccumulator}`;
+                    food = {x: Math.floor(Math.random()*tileCount), y: Math.floor(Math.random()*tileCount)};
+                } else {
+                    snake.pop();
+                }
+                
+                // Drawing Phase
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                // Snake draw
+                ctx.fillStyle = 'var(--primary)';
+                snake.forEach((p, idx) => {
+                    ctx.fillStyle = idx === 0 ? '#d8b4fe' : 'var(--primary)'; // Head slightly brighter
+                    ctx.fillRect(p.x*gridSize, p.y*gridSize, gridSize-1, gridSize-1);
+                });
+                // Food draw
+                ctx.fillStyle = 'var(--success)';
+                ctx.fillRect(food.x*gridSize, food.y*gridSize, gridSize-1, gridSize-1);
+            }, 180);
+        }
+
+        function snakeDir(newDx, newDy) {
+            // Prevent 180 degree turns instantly
+            if (snakeDx === 0 && newDx !== 0) { snakeDx = newDx; snakeDy = newDy; }
+            if (snakeDy === 0 && newDy !== 0) { snakeDx = newDx; snakeDy = newDy; }
+        }
+
+
+        // =========================================================================
+        // ROUTINE OPERATIONAL LOGISTICS MODULES
+        // =========================================================================
+        function createNewHabitNode() {
+            const text = document.getElementById('txt-habit-input').value.trim();
+            if(!text) return;
+            localState.habits.push({ id: Date.now(), text, done: false });
+            uploadStateToStorageTarget(); renderHabitInterfaceRows(); refreshQuickStatsWidget();
+            document.getElementById('txt-habit-input').value = '';
+        }
+
+        function toggleHabitState(id) {
+            localState.habits = localState.habits.map(h => h.id === id ? {...h, done: !h.done} : h);
+            rewardPlatformExperiencePoints(5); renderHabitInterfaceRows(); refreshQuickStatsWidget();
+        }
+
+        function renderHabitInterfaceRows() {
+            const container = document.getElementById('box-habits-list'); container.innerHTML = '';
+            localState.habits.forEach(h => {
+                let div = document.createElement('div'); div.className = `list-item ${h.done ? 'checked' : ''}`;
+                div.innerHTML = `<span>⚙ ${h.text}</span><input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHabitState(${h.id})" style="width:20px; height:20px; margin:0;">`;
+                container.appendChild(div);
+            });
+        }
+
+        function createNewTodoNode() {
+            const text = document.getElementById('txt-todo-desc').value.trim();
+            const time = document.getElementById('txt-todo-time').value.trim();
+            if(!text || !time) return;
+            localState.todos.push({ id: Date.now(), text, time, done: false });
+            uploadStateToStorageTarget(); renderTodoInterfaceRows();
+            document.getElementById('txt-todo-desc').value = '';
+        }
+
+        function toggleTodoState(id) {
+            localState.todos = localState.todos.map(t => t.id === id ? {...t, done: !t.done} : t);
+            rewardPlatformExperiencePoints(5); renderTodoInterfaceRows();
+        }
+
+        function renderTodoInterfaceRows() {
+            const container = document.getElementById('box-todo-list'); container.innerHTML = '';
+            localState.todos.forEach(t => {
+                let div = document.createElement('div'); div.className = `list-item ${t.done ? 'checked' : ''}`;
+                div.innerHTML = `<span><b style="color:var(--primary)">[${t.time}]</b> ${t.text}</span><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoState(${t.id})" style="width:20px; height:20px; margin:0;">`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderLiveCalendarMatrixData() {
+            const container = document.getElementById('box-calendar-matrix'); container.innerHTML = '';
+            let rightNow = new Date();
+            let totalDays = new Date(rightNow.getFullYear(), rightNow.getMonth() + 1, 0).getDate();
+            for (let day = 1; day <= totalDays; day++) {
+                let cell = document.createElement('div'); cell.className = 'calendar-cell'; cell.innerText = day;
+                if(day === rightNow.getDate()) cell.classList.add('today');
+                if(day <= (localState.streak || 0)) cell.classList.add('active-logged');
+                container.appendChild(cell);
+            }
+        }
+
+        function commitNarrativeJournalString() {
+            const entry = document.getElementById('txt-journal-entry').value.trim();
+            if(!entry) return;
+            localState.journals.unshift({ stamp: new Date().toLocaleDateString(), text: entry });
+            uploadStateToStorageTarget(); renderNarrativeJournalHistoryLogs();
+            document.getElementById('txt-journal-entry').value = '';
+        }
+
+        function renderNarrativeJournalHistoryLogs() {
+            const box = document.getElementById('box-journals-history'); box.innerHTML = '';
+            localState.journals.forEach(j => {
+                box.innerHTML += `<div style="padding:6px 0; border-bottom:1px solid #141829;"><b>${j.stamp}</b>: ${j.text}</div>`;
+            });
+        }
+
+
+        // =========================================================================
+        // FOREX DESK ANALYTICAL DISCRETE IMPLEMENTATION
+        // =========================================================================
+        function toggleForexViewSubPane(subId) {
+            document.querySelectorAll('.fx-pane').forEach(p => p.style.display = 'none');
+            document.querySelectorAll('#forex .sub-tab-btn').forEach(b => {
+                if(b.id.includes(subId)) b.classList.add('active'); else b.classList.remove('active');
+            });
+            document.getElementById(`pane-fx-${subId}`).style.display = 'block';
+        }
+
+        function instantiateLiveForexStreamWidget(symbolStringToken) {
+            document.getElementById('tv-mount-anchor').innerHTML = '';
+            let div = document.createElement('div'); div.id = "tv-widget-viewport";
+            div.style.height = "100%"; document.getElementById('tv-mount-anchor').appendChild(div);
+            new TradingView.widget({
+                "width": "100%", "height": "100%", "symbol": symbolStringToken,
+                "interval": "60", "timezone": "Etc/UTC", "theme": "dark", "style": "1",
+                "locale": "en", "container_id": "tv-widget-viewport"
+            });
+        }
+
+        function computePositionSizingOutput() {
+            let risk = parseFloat(document.getElementById('fx-calc-risk').value);
+            let sl = parseFloat(document.getElementById('fx-calc-sl').value);
+            let pipval = parseFloat(document.getElementById('fx-calc-pipval').value);
+            let out = document.getElementById('fx-calc-view');
+            
+            if(isNaN(risk) || isNaN(sl) || sl <= 0) { out.innerText = "Invalid Metric Matrix Structure Parameters."; return; }
+            let unitsResult = risk / (sl * pipval);
+            out.style.display = 'block'; out.innerText = `Generated Lot Allocation: ${unitsResult.toFixed(3)} Standard Lots`;
+        }
+
+        function commitNewTradingJournalRow() {
+            let asset = document.getElementById('f-j-asset').value;
+            let dir = document.getElementById('f-j-dir').value;
+            let strat = document.getElementById('f-j-strat').value.trim() || "Core SOP Breakout Pattern";
+            let lot = parseFloat(document.getElementById('f-j-lot').value) || 0;
+            let rr = parseFloat(document.getElementById('f-j-rr').value) || 0;
+            let pnl = parseFloat(document.getElementById('f-j-pnl').value) || 0;
+
+            localState.trades.unshift({ date: new Date().toLocaleDateString(), asset, dir, strat, lot, rr, pnl });
+            rewardPlatformExperiencePoints(15); renderForexDeskJournalLogs(); refreshQuickStatsWidget();
+            
+            document.getElementById('f-j-strat').value = '';
+            document.getElementById('f-j-lot').value = '';
+            document.getElementById('f-j-rr').value = '';
+            document.getElementById('f-j-pnl').value = '';
+        }
+
+        function renderForexDeskJournalLogs() {
+            const tbody = document.getElementById('tbody-fx-journal'); tbody.innerHTML = '';
+            
+            localState.trades.forEach(t => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td>${t.date}</td><td><b>${t.asset}</b></td><td style="color:${t.dir==='Buy'?'var(--success)':'var(--danger)'}">${t.dir}</td><td>${t.strat}</td><td>${t.lot}</td><td>1:${t.rr}</td><td style="color:${t.pnl>=0?'var(--success)':'var(--danger)'}">$${t.pnl.toLocaleString()}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function commitNewBacktestMatrixEntry() {
+            let asset = document.getElementById('f-b-asset').value;
+            let method = document.getElementById('f-b-method').value.trim();
+            let qual = document.getElementById('f-b-qual').value;
+            let rr = parseFloat(document.getElementById('f-b-rr').value) || 0;
+            let pips = parseFloat(document.getElementById('f-b-pips').value) || 0;
+            let out = document.getElementById('f-b-out').value;
+
+            if(!method) return alert("Define verification backtest rules configuration spectrum.");
+            localState.backtests.unshift({ asset, method, qual, rr, pips, out });
+            rewardPlatformExperiencePoints(15); renderForexDeskBacktestLogs();
+            document.getElementById('f-b-method').value = '';
+        }
+
+        function renderForexDeskBacktestLogs() {
+            const tbody = document.getElementById('tbody-fx-backtest'); tbody.innerHTML = '';
+            localState.backtests.forEach(b => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td><b>${b.asset}</b></td><td>${b.method}</td><td><span style="color:var(--primary)">${b.qual}</span></td><td>${b.out==='Win'?'+'+b.rr:'-1'} R</td><td>${b.pips}</td><td style="color:${b.out==='Win'?'var(--success)':'var(--danger)'}">${b.out}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+
+        // =========================================================================
+        // INVESTMENT ENGINE ARCHITECTURE
+        // =========================================================================
+        function shiftPortfolioCurrencyTracking(currencyCode) {
+            localState.invCurrency = currencyCode;
+            document.getElementById('bi-usd').style.background = currencyCode === 'USD' ? 'var(--primary)' : 'transparent';
+            document.getElementById('bi-usd').style.color = currencyCode === 'USD' ? '#000' : 'var(--text-muted)';
+            document.getElementById('bi-idr').style.background = currencyCode === 'IDR' ? 'var(--primary)' : 'transparent';
+            document.getElementById('bi-idr').style.color = currencyCode === 'IDR' ? '#000' : 'var(--text-muted)';
+            uploadStateToStorageTarget(); renderInvestmentPortfolioSummary(); refreshQuickStatsWidget();
+        }
+
+        function commitAssetPortfolioRow() {
+            let type = document.getElementById('f-i-type').value;
+            let ticker = document.getElementById('f-i-ticker').value.trim().toUpperCase();
+            let qty = parseFloat(document.getElementById('f-i-qty').value) || 0;
+            let avg = parseFloat(document.getElementById('f-i-avg').value) || 0;
+            let cur = parseFloat(document.getElementById('f-i-cur').value) || 0;
+
+            if(!ticker || qty <= 0) return alert("Verify core allocation matrix entry parameters.");
+            localState.investments.unshift({ type, ticker, qty, avg, cur });
+            rewardPlatformExperiencePoints(10); renderInvestmentPortfolioSummary(); refreshQuickStatsWidget();
+            document.getElementById('f-i-ticker').value = '';
+            document.getElementById('f-i-qty').value = '';
+            document.getElementById('f-i-avg').value = '';
+            document.getElementById('f-i-cur').value = '';
+        }
+
+        function renderInvestmentPortfolioSummary() {
+            const tbody = document.getElementById('tbody-investments'); tbody.innerHTML = '';
+            let sym = localState.invCurrency === 'USD' ? '$' : 'Rp ';
+
+            localState.investments.forEach(i => {
+                let costBasis = i.qty * i.avg;
+                let spotValue = i.qty * i.cur;
+                let deltaYield = spotValue - costBasis;
+                let roi = costBasis ? (deltaYield / costBasis) * 100 : 0;
+
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td><span style="color:var(--primary)">${i.type}</span></td><td><b>${i.ticker}</b></td><td>${i.qty}</td><td>${sym}${costBasis.toLocaleString()}</td><td>${sym}${spotValue.toLocaleString()}</td><td style="color:${deltaYield>=0?'var(--success)':'var(--danger)'}">${roi.toFixed(1)}% (${sym}${Math.abs(deltaYield).toLocaleString()})</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+
+        // =========================================================================
+        // TREASURY BUCKET APPORTIONMENT DESIGNER 
+        // =========================================================================
+        function shiftTreasuryCurrencyTracking(currencyCode) {
+            localState.allCurrency = currencyCode;
+            document.getElementById('ba-usd').style.background = currencyCode === 'USD' ? 'var(--primary)' : 'transparent';
+            document.getElementById('ba-usd').style.color = currencyCode === 'USD' ? '#000' : 'var(--text-muted)';
+            document.getElementById('ba-idr').style.background = currencyCode === 'IDR' ? 'var(--primary)' : 'transparent';
+            document.getElementById('ba-idr').style.color = currencyCode === 'IDR' ? '#000' : 'var(--text-muted)';
+            uploadStateToStorageTarget(); executeTreasuryDynamicRecomputation();
+        }
+
+        function insertCustomTreasuryBucketNode() {
+            let name = document.getElementById('txt-all-name').value.trim();
+            let pct = parseFloat(document.getElementById('num-all-pct').value) || 0;
+            if(!name || pct <= 0) return alert("Verify core matrix input specifications.");
+
+            localState.allocations.push({ name, pct });
+            uploadStateToStorageTarget(); executeTreasuryDynamicRecomputation();
+            document.getElementById('txt-all-name').value = '';
+            document.getElementById('num-all-pct').value = '';
+        }
+
+        function deleteTreasuryBucketNode(idx) {
+            localState.allocations.splice(idx, 1);
+            uploadStateToStorageTarget(); executeTreasuryDynamicRecomputation();
+        }
+
+        function updateTreasuryAllocationPercentageBasis(idx, value) {
+            localState.allocations[idx].pct = parseFloat(value) || 0;
+            uploadStateToStorageTarget(); executeTreasuryDynamicRecomputation();
+        }
+
+        function executeTreasuryDynamicRecomputation() {
+            let income = parseFloat(document.getElementById('num-all-income').value) || 0;
+            localState.incomeBase = income;
+            uploadStateToStorageTarget();
+            refreshQuickStatsWidget();
+
+            const controlsBox = document.getElementById('box-dynamic-allocation-controls'); controlsBox.innerHTML = '';
+            let runningPercentageSum = 0;
+            let readoutHtmlStrings = '';
+            let sym = localState.allCurrency === 'USD' ? '$' : 'Rp ';
+
+            localState.allocations.forEach((alloc, idx) => {
+                runningPercentageSum += alloc.pct;
+                let allocatedCashValue = (alloc.pct / 100) * income;
+
+                readoutHtmlStrings += `<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>${alloc.name} (${alloc.pct}%):</span><b>${sym}${allocatedCashValue.toLocaleString()}</b></div>`;
+
+                let div = document.createElement('div');
+                div.style.display = 'flex'; div.style.gap = '6px'; div.style.alignItems = 'center'; div.style.marginBottom = '6px';
+                div.innerHTML = `
+                    <span style="font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis;">📌 ${alloc.name}</span>
+                    <input type="number" value="${alloc.pct}" style="width:70px; margin:0; padding:8px;" oninput="updateTreasuryAllocationPercentageBasis(${idx}, this.value)">
+                    <button class="btn-action" style="width:auto; padding:8px 12px; background:var(--danger); color:#fff;" onclick="deleteTreasuryBucketNode(${idx})">×</button>
+                `;
+                controlsBox.appendChild(div);
+            });
+
+            const status = document.getElementById('lbl-allocation-integrity-status');
+            if(runningPercentageSum === 100) {
+                status.innerText = "✓ METRIC SYSTEM COMPLIANT (100%)"; status.style.color = "var(--success)";
+            } else {
+                status.innerText = `⚠ SYSTEM MISALIGNMENT INTERFERENCE WARNING: ${runningPercentageSum}%`; status.style.color = "var(--warning)";
+            }
+
+            let expenditureTotalLogged = localState.expenses.reduce((acc, curr) => acc + curr.cost, 0);
+            let totalAllocatedCashValue = (runningPercentageSum / 100) * income;
+            let remainingLiquidCashBalance = income - totalAllocatedCashValue - expenditureTotalLogged;
+
+            document.getElementById('box-treasury-math-readout').innerHTML = `
+                ${readoutHtmlStrings}
+                <div style="display:flex; justify-content:space-between; color:var(--danger); margin-top:8px;"><span>Expenses Logged:</span><b>-${sym}${expenditureTotalLogged.toLocaleString()}</b></div>
+                <div style="display:flex; justify-content:space-between; margin-top:8px; border-top:1px dashed #333; padding-top:8px; font-weight:bold; color:var(--success);">
+                    <span>Remaining Liquid Operating Matrix Pool:</span><span>${sym}${remainingLiquidCashBalance.toLocaleString()}</span>
+                </div>
+            `;
+        }
+
+        function commitMicroExpenditureEntryNode() {
+            let item = document.getElementById('txt-exp-desc').value.trim();
+            let cost = parseFloat(document.getElementById('num-exp-cost').value) || 0;
+            if(!item || cost <= 0) return;
+
+            localState.expenses.unshift({ id: Date.now(), item, cost });
+            uploadStateToStorageTarget(); renderDeductiveExpenditureLogs(); executeTreasuryDynamicRecomputation();
+            document.getElementById('txt-exp-desc').value = '';
+            document.getElementById('num-exp-cost').value = '';
+        }
+
+        function renderDeductiveExpenditureLogs() {
+            const box = document.getElementById('box-expenditure-list'); box.innerHTML = '';
+            let sym = localState.allCurrency === 'USD' ? '$' : 'Rp ';
+            localState.expenses.forEach(e => {
+                box.innerHTML += `<div style="display:flex; justify-content:space-between; background:var(--bg-main); padding:8px; border-radius:6px; font-size:12px; margin-bottom:6px; border:1px solid #141624;"><span>${e.item}</span><span style="color:var(--danger)">-${sym}${e.cost.toLocaleString()}</span></div>`;
+            });
+        }
+
+
+        // =========================================================================
+        // FULLY CUSTOMIZABLE PROFILE HUB & INTERATIVE FRIENDS ENGINE
+        // =========================================================================
+        function processProfileAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 150;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > height) {
+                        if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+                    } else {
+                        if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+                    }
+                    canvas.width = width; canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    localState.avatarBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    uploadStateToStorageTarget(); synchronizeActiveRuntimeProfile();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateAvatarDisplays() {
+            const fallbackChar = (localState.username || "R").charAt(0).toUpperCase();
+            const avatarNodes = [document.getElementById('avatar-char'), document.getElementById('hub-avatar-large')];
+            
+            avatarNodes.forEach(el => {
+                if (localState.avatarBase64) {
+                    el.innerHTML = `<img src="${localState.avatarBase64}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+                    el.style.background = "transparent";
+                } else {
+                    el.innerHTML = fallbackChar;
+                    el.style.background = "linear-gradient(135deg, var(--primary), #2563eb)";
+                }
+            });
+        }
+
+        function saveCustomUserProfileHubData() {
+            let inputName = sanitizeHandle(document.getElementById('edit-profile-username').value);
+            let inputBrand = document.getElementById('edit-profile-brandname').value.trim();
+            let inputBio = document.getElementById('edit-profile-bio').value.trim();
+
+            if (!inputName) return alert("Profile specification missing: Valid username required.");
+
+            // USERNAME UNIQUENESS MATRIX VALIDATION EXCEPTION HANDLING
+            if (inputName.toLowerCase() !== localState.username.toLowerCase()) {
+                let networkDb = readCentralSimulatedNetworkDB();
+                let conflict = Object.values(networkDb).some(account => account.username.toLowerCase() === inputName.toLowerCase());
+                if (conflict) return alert(`Validation Fault: The handle "${inputName}" is already claimed in the cloud database registry.`);
+                
+                // Swap local storage key parameters mapping if sandbox active session target changed
+                let oldKey = activeUserNamespace.toLowerCase();
+                let newKey = inputName.toLowerCase(); 
+                networkDb[newKey] = networkDb[oldKey];
+                networkDb[newKey].username = inputName;
+                networkDb[newKey].accountKey = newKey;
+                delete networkDb[oldKey];
+                
+                activeUserNamespace = newKey;
+                localStorage.setItem('rn_sandbox_active_session', newKey);
+                writeCentralSimulatedNetworkDB(networkDb);
+            }
+
+            localState.username = inputName;
+            localState.brandName = inputBrand;
+            localState.bio = inputBio;
+
+            uploadStateToStorageTarget();
+            synchronizeActiveRuntimeProfile();
+            alert("Dynamic Brand Identity Parameters Verified and Updated Globally across ecosystem.");
+        }
+
+        function executeNetworkNodeSearch() {
+            let searchTarget = sanitizeHandle(document.getElementById('txt-network-search').value).toLowerCase();
+            if (!searchTarget) return;
+
+            let networkDb = readCentralSimulatedNetworkDB();
+            
+            if (searchTarget === localState.username.toLowerCase()) return alert("Loop Exception: Cannot link tracking bridge into your own node root matrix.");
+
+            let matchedAccount = Object.values(networkDb).find(node => node.username.toLowerCase() === searchTarget);
+
+            if (matchedAccount) {
+                if (localState.followingNodes.some(n => n.toLowerCase() === searchTarget)) {
+                    alert(`Operational Status: Bridge link already established with ${matchedAccount.username}.`);
+                } else {
+                    localState.followingNodes.push(matchedAccount.username);
+                    uploadStateToStorageTarget();
+                    renderNetworkFollowersInterface();
+                    renderLeaderboardInterface();
+                    alert(`Success: Connection established. Connected node path ${matchedAccount.username} successfully bridged.`);
+                }
+            } else {
+                alert("Matrix Node Routing Error: Profile target not found in cloud dataset. Try searching: LyciaFashion or ForexAlpha_King");
+            }
+            document.getElementById('txt-network-search').value = '';
+        }
+
+        function removeNetworkFriendNode(usernameToken) {
+            localState.followingNodes = localState.followingNodes.filter(name => name.toLowerCase() !== usernameToken.toLowerCase());
+            uploadStateToStorageTarget();
+            renderNetworkFollowersInterface();
+            renderLeaderboardInterface();
+        }
+
+        function renderNetworkFollowersInterface() {
+            const container = document.getElementById('box-network-friends-list');
+            container.innerHTML = '';
+
+            let networkDb = readCentralSimulatedNetworkDB();
+
+            if (!localState.followingNodes || localState.followingNodes.length === 0) {
+                container.innerHTML = `<p style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px;">Isolated Node. No bridges currently open.</p>`;
+            } else {
+                localState.followingNodes.forEach(fName => {
+                    let matchedObj = Object.values(networkDb).find(node => node.username.toLowerCase() === fName.toLowerCase());
+                    let subBrand = "Dynamic Connector Node";
+                    let currentLevel = 1;
+                    let strategyBio = "No bio defined.";
+
+                    if (matchedObj) {
+                        subBrand = matchedObj.profileData.brandName || subBrand;
+                        currentLevel = matchedObj.profileData.level || currentLevel;
+                        strategyBio = matchedObj.profileData.bio || strategyBio;
+                    }
+
+                    let rowDiv = document.createElement('div');
+                    rowDiv.style.background = "var(--bg-main)";
+                    rowDiv.style.border = "1px solid #1e233b";
+                    rowDiv.style.borderRadius = "8px";
+                    rowDiv.style.padding = "12px";
+                    rowDiv.style.marginBottom = "8px";
+
+                    rowDiv.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <div>
+                                <b style="color:var(--primary); font-size:14px;">${fName}</b> 
+                                <span style="font-size:10px; background:rgba(192,132,252,0.15); padding:2px 6px; border-radius:4px; margin-left:4px;">Lvl ${currentLevel}</span>
+                            </div>
+                            <button class="btn-action" style="width:auto; padding:4px 8px; font-size:11px; background:var(--danger); color:#fff;" onclick="removeNetworkFriendNode('${fName}')">Disconnect</button>
+                        </div>
+                        <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:4px;">🏠 Brand: ${subBrand}</div>
+                        <div style="font-size:12px; color:var(--text-main); font-style:italic;">"${strategyBio}"</div>
+                    `;
+                    container.appendChild(rowDiv);
+                });
+            }
+
+            document.getElementById('lbl-profile-fullname').innerText = localState.username;
+            document.getElementById('lbl-profile-brand').innerText = `@${localState.brandName || "Rainancial_Creator"}`;
+        }
+
+        function renderLeaderboardInterface() {
+            const container = document.getElementById('box-network-leaderboard');
+            if(!container) return;
+            container.innerHTML = '';
+
+            let networkDb = readCentralSimulatedNetworkDB();
+            let competitors = [];
+
+            // Embed Self
+            competitors.push({
+                username: localState.username,
+                level: localState.level || 1,
+                exp: localState.exp || 0,
+                isSelf: true
+            });
+
+            // Embed Bridged Connections
+            if (localState.followingNodes) {
+                localState.followingNodes.forEach(fName => {
+                    let fData = Object.values(networkDb).find(n => n.username.toLowerCase() === fName.toLowerCase());
+                    if (fData) {
+                        competitors.push({
+                            username: fData.username,
+                            level: fData.profileData.level || 1,
+                            exp: fData.profileData.exp || 0,
+                            isSelf: false
+                        });
+                    }
+                });
+            }
+
+            // Power Sorting Algorithm (Level Descending, then EXP Descending)
+            competitors.sort((a, b) => {
+                if (b.level === a.level) return b.exp - a.exp;
+                return b.level - a.level;
+            });
+
+            competitors.forEach((c, idx) => {
+                let div = document.createElement('div');
+                div.style.display = "flex";
+                div.style.justifyContent = "space-between";
+                div.style.alignItems = "center";
+                div.style.padding = "12px";
+                div.style.marginBottom = "8px";
+                div.style.borderRadius = "8px";
+                div.style.background = c.isSelf ? "rgba(192, 132, 252, 0.15)" : "var(--bg-main)";
+                div.style.border = c.isSelf ? "1px solid var(--primary)" : "1px solid #1e233b";
+
+                let rankBadge = idx === 0 ? "👑" : `#${idx + 1}`;
+                div.innerHTML = `
+                    <div style="font-size:14px; display:flex; align-items:center;">
+                        <b style="width:30px; color:var(--primary); font-size:16px;">${rankBadge}</b> 
+                        <span style="font-weight:${c.isSelf ? 'bold' : 'normal'};">${c.username} ${c.isSelf ? '(You)' : ''}</span>
+                    </div>
+                    <div style="font-size:13px; color:var(--primary); font-weight:bold;">
+                        Lvl ${c.level} <span style="color:var(--text-muted); font-size:11px; font-weight:normal;">(${c.exp} XP)</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
